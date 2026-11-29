@@ -11,6 +11,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -46,10 +48,11 @@ class MainActivity : ComponentActivity() {
         val repositoryCarga = CargaRepository(database.cargaDao(), sessionManager)
         val repositoryUsuario = UsuarioRepository(database.usuarioDao(), sessionManager)
         val repositoryFuelPrice = FuelPriceRepository(RetrofitClient.api)
+        val sesionManager = SesionManager(applicationContext)
 
         val factoryCarga = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return CargaViewModel(repositoryCarga, repositoryFuelPrice) as T
+                return CargaViewModel(repositoryCarga, repositoryFuelPrice,repositoryUsuario) as T
             }
         }
 
@@ -80,9 +83,10 @@ class MainActivity : ComponentActivity() {
                 ) {
 
                     val navController = rememberNavController()
+                    val startDestination = if (sesionManager.haySesion()) "home" else "login"
 
                     //donde arranca la app
-                    NavHost(navController = navController, startDestination = "login") {
+                    NavHost(navController = navController, startDestination = startDestination) {
 
 
                         composable("login") {

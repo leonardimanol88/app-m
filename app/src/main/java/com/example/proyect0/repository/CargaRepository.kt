@@ -14,22 +14,15 @@ class CargaRepository(private val cargaDao: CargaDao, private val sessionManager
 
     fun obtenerIdUsuario(): Int = sessionManager.obtenerIdUsuario()
 
-//    val todasLasCargas: Flow<List<Carga>> = cargaDao.obtenerCargasPorUsuario()
-
     fun obtenerCargasDelUsuario(): Flow<List<Carga>> =
         cargaDao.obtenerCargasPorUsuario(sessionManager.obtenerIdUsuario())
 
     suspend fun insertar(carga: Carga) {
         cargaDao.insertarCarga(carga.copy(usuarioId = sessionManager.obtenerIdUsuario()))
     }
-
-//    suspend fun insertar(carga: Carga) {
-//        cargaDao.insertarCarga(carga)
-//    }
-
     suspend fun borrar(carga: Carga) = cargaDao.borrar(carga)
 
-    suspend fun contarCargasDelMes(): Int {
+    private fun rangoDelMes(): Pair<Long, Long> {
         val cal = Calendar.getInstance().apply {
             set(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.HOUR_OF_DAY, 0)
@@ -37,14 +30,24 @@ class CargaRepository(private val cargaDao: CargaDao, private val sessionManager
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val inicioMes = cal.timeInMillis
+        val inicio = cal.timeInMillis
         cal.add(Calendar.MONTH, 1)
-        val inicioMesSiguiente = cal.timeInMillis
+        return Pair(inicio, cal.timeInMillis)
+    }
 
+    suspend fun contarCargasDelMes(): Int {
+        val (desde, hasta) = rangoDelMes()
         return cargaDao.contarCargasEntre(
             sessionManager.obtenerIdUsuario(),
-            inicioMes,
-            inicioMesSiguiente
+            desde,
+            hasta
         )
     }
+
+    suspend fun obtenerCargasDelMes(): List<Carga> {
+        val (desde, hasta) = rangoDelMes()
+        return cargaDao.obtenerCargasEntre(sessionManager.obtenerIdUsuario(), desde, hasta)
+    }
+
+
 }

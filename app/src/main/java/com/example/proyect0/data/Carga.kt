@@ -21,7 +21,6 @@ data class Carga(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val usuarioId: Int,
     val kilometraje: Int,
-    val presupuesto: Double,
     val litros: Double,
     val costo: Double,
     val fecha: Long = System.currentTimeMillis()

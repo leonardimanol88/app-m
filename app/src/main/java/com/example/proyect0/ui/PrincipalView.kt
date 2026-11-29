@@ -1,5 +1,6 @@
 package com.example.proyect0.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,10 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.LinearProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +38,9 @@ fun PrincipalView(
     val gastoTotal = listaCargas.sumOf { it.costo }
     val sdf = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
     val fuelPriceState by viewModel.fuelPriceState.collectAsState()
+    val context = LocalContext.current
+    val gastoMes by viewModel.gastoEsteMes.collectAsState()
+    val presupuesto by viewModel.presupuesto.collectAsState()
 
     var cargaAEliminar by remember { mutableStateOf<com.example.proyect0.data.Carga?>(null) }
 
@@ -52,6 +61,24 @@ fun PrincipalView(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
+
+                    IconButton(onClick = {
+                        val directorio = File(context.cacheDir, "pdfs").apply { mkdirs() }
+                        viewModel.generarReportePdf(directorio) { archivo ->
+                            if (archivo != null) {
+                                compartirPdf(context, archivo)
+                            } else {
+                                Toast.makeText(context, "No hay cargas este mes", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.PictureAsPdf,
+                            contentDescription = "Generar reporte PDF",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+
                     IconButton(onClick = onPerfilClick) {
                         Icon(
                             imageVector = Icons.Default.Person,
@@ -85,7 +112,7 @@ fun PrincipalView(
         }
     ) { paddingValues ->
 
-        // column
+        // column precios
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -200,8 +227,6 @@ fun PrincipalView(
                                     )
                                     Text("Litros: ${carga.litros} L",
                                         style = MaterialTheme.typography.bodyMedium)
-                                    Text("Presupuesto: $${"%.2f".format(carga.presupuesto)}",
-                                        style = MaterialTheme.typography.bodySmall)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
@@ -242,4 +267,6 @@ fun PrincipalView(
             }
         )
     }
+
+
 }

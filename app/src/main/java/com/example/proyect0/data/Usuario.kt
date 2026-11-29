@@ -9,5 +9,6 @@ data class Usuario(
     val id: Int = 0,
     val nombreUsuario: String,
     val contrasena: String,
-    val fechaRegistro: Long = System.currentTimeMillis()
+    val fechaRegistro: Long = System.currentTimeMillis(),
+    val presupuestoMensual: Double = 0.0
 )

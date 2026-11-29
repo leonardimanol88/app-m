@@ -25,4 +25,7 @@ class UsuarioRepository(private val usuarioDao: UsuarioDao,  private val session
     fun cerrarSesion() {
         sessionManager.cerrarSesion()
     }
+
+    suspend fun actualizarPresupuesto(id: Int, monto: Double) =
+        usuarioDao.actualizarPresupuesto(id, monto)
 }

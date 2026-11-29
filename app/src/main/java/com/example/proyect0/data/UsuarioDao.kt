@@ -17,4 +17,7 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM usuarios_table WHERE id = :id")
     suspend fun obtenerPorId(id: Int): Usuario?
+
+    @Query("UPDATE usuarios_table SET presupuestoMensual = :monto WHERE id = :id")
+    suspend fun actualizarPresupuesto(id: Int, monto: Double)
 }

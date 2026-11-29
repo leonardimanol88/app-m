@@ -28,15 +28,7 @@ fun CamaraView(
     val uiState by viewModel.uiState.collectAsState()
 
 
-    val permissionsToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        listOf(Manifest.permission.CAMERA, Manifest.permission.READ_MEDIA_IMAGES)
-    } else {
-        listOf(
-            Manifest.permission.CAMERA,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.WRITE_EXTERNAL_STORAGE
-        )
-    }
+    val permissionsToRequest = listOf(Manifest.permission.CAMERA)
 
     val permissionState = rememberMultiplePermissionsState(permissionsToRequest)
     var previewView by remember { mutableStateOf<PreviewView?>(null) }

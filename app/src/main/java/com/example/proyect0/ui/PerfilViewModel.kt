@@ -16,6 +16,9 @@ data class PerfilUiState(
     val nombreUsuario: String = "",
     val fechaRegistro: String = "",
     val cargasDelMes: Int = 0,
+    val usuarioId: Int? = null,
+    val gastoDelMes: Double = 0.0,
+    val presupuestoMensual: Double = 0.0,
     val cargando: Boolean = true
 )
 
@@ -30,13 +33,18 @@ class PerfilViewModel(private val repository: UsuarioRepository, private val car
 
             val usuario = repository.obtenerUsuarioActual()
             val cargasDelMes = cargaRepository.contarCargasDelMes()
+            val gastoTotalMensual = cargaRepository.obtenerCargasDelMes().sumOf { it.costo }
 
             _uiState.value = if (usuario != null) {
                 PerfilUiState(
                     nombreUsuario = usuario.nombreUsuario,
                     fechaRegistro = formatearFecha(usuario.fechaRegistro),
                     cargasDelMes = cargasDelMes,
+                    usuarioId = usuario.id,
+                    gastoDelMes = gastoTotalMensual,
+                    presupuestoMensual = usuario.presupuestoMensual,
                     cargando = false
+
                 )
             } else {
                 PerfilUiState(cargando = false)
@@ -53,4 +61,14 @@ class PerfilViewModel(private val repository: UsuarioRepository, private val car
         val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return formato.format(Date(millis))
     }
+
+    fun actualizarPresupuesto(nuevoMonto: Double) {
+        val id = _uiState.value.usuarioId ?: return
+        viewModelScope.launch {
+            repository.actualizarPresupuesto(id, nuevoMonto)
+            _uiState.value = _uiState.value.copy(presupuestoMensual = nuevoMonto)
+        }
+    }
+
+
 }

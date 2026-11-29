@@ -19,7 +19,6 @@ fun CargaView(viewModel: CargaViewModel,
               onVolverClick: () -> Unit)
     {
     var kilometraje by remember { mutableStateOf("") }
-    var presupuesto by remember { mutableStateOf("") }
     var litros by remember { mutableStateOf("") }
     var costo by remember { mutableStateOf("") }
 
@@ -50,15 +49,6 @@ fun CargaView(viewModel: CargaViewModel,
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
-            value = presupuesto,
-            onValueChange = { presupuesto = it },
-            label = { Text("Presupuesto asignado $") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
             value = litros,
             onValueChange = { litros = it },
             label = { Text("Litros cargados") },
@@ -80,7 +70,6 @@ fun CargaView(viewModel: CargaViewModel,
         Button(onClick = {
 
             val kilometrajeNum = kilometraje.toIntOrNull() ?: 0
-            val presupuestoNum = presupuesto.toDoubleOrNull() ?: 0.0
             val litrosNum = litros.toDoubleOrNull() ?: 0.0
             val costoNum = costo.toDoubleOrNull() ?: 0.0
 
@@ -88,7 +77,6 @@ fun CargaView(viewModel: CargaViewModel,
 
                 viewModel.agregarCarga(
                     kilometraje = kilometrajeNum,
-                    presupuesto = presupuestoNum,
                     litros = litrosNum,
                     costo = costoNum
                 )
@@ -96,43 +84,11 @@ fun CargaView(viewModel: CargaViewModel,
                 onVolverClick()
 
                 kilometraje = ""
-                presupuesto = ""
                 litros = ""
                 costo = ""
             }
         }) {
             Text("Guardar Carga")
         }
-
-//        Spacer(modifier = Modifier.height(32.dp))
-//        Divider()
-//        Spacer(modifier = Modifier.height(16.dp))
-//
-//        Text(
-//            text = "Historial de Cargas",
-//            style = MaterialTheme.typography.titleLarge
-//        )
-//
-//        Spacer(modifier = Modifier.height(16.dp))
-
-
-
-//       LazyColumn(modifier = Modifier.fillMaxWidth()) {
-//            items(historialCargas) { carga ->
-//                Card(
-//                    modifier = Modifier
-//                        .fillMaxWidth()
-//                        .padding(vertical = 8.dp),
-//                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-//                ) {
-//                    Column(modifier = Modifier.padding(16.dp)) {
-//                        Text(text = "Litros: ${carga.litros} L", style = MaterialTheme.typography.bodyLarge)
-//                        Text(text = "Costo: $${carga.costo}", style = MaterialTheme.typography.bodyMedium)
-//                    }
-//                }
-//            }
-//        }
-
-
     }
 }
