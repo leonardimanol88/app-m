@@ -1,5 +1,6 @@
 package com.example.proyect0.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,11 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-
-
-import com.example.proyect0.data.Carga
 
 @Composable
 fun CargaView(viewModel: CargaViewModel,
@@ -21,7 +21,9 @@ fun CargaView(viewModel: CargaViewModel,
     var kilometraje by remember { mutableStateOf("") }
     var litros by remember { mutableStateOf("") }
     var costo by remember { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
 
+        val context = LocalContext.current
         //  tener una variable StateFlow en CargaViewModel que exponga la lista
         val historialCargas by viewModel.todasLasCargas.collectAsState(initial = emptyList())
 
@@ -34,7 +36,7 @@ fun CargaView(viewModel: CargaViewModel,
     ) {
         Text(
             text = "Registrar Carga de Gasolina",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -67,28 +69,33 @@ fun CargaView(viewModel: CargaViewModel,
         Spacer(modifier = Modifier.height(32.dp))
 
 
-        Button(onClick = {
+        Button(enabled = !guardando, onClick = {
 
             val kilometrajeNum = kilometraje.toIntOrNull() ?: 0
             val litrosNum = litros.toDoubleOrNull() ?: 0.0
             val costoNum = costo.toDoubleOrNull() ?: 0.0
 
             if (kilometrajeNum > 0 && costoNum > 0) {
-
-                viewModel.agregarCarga(
-                    kilometraje = kilometrajeNum,
-                    litros = litrosNum,
-                    costo = costoNum
-                )
-
-                onVolverClick()
-
-                kilometraje = ""
-                litros = ""
-                costo = ""
+                guardando = true
+                viewModel.agregarCarga(kilometrajeNum, litrosNum, costoNum) { exito ->
+                    guardando = false
+                    if (exito) {
+                        kilometraje = ""
+                        litros = ""
+                        costo = ""
+                        onVolverClick()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
             }
-        }) {
-            Text("Guardar Carga")
+        }
+        ) {
+            Text(if (guardando) "Guardando..." else "Guardar Carga")
         }
     }
 }

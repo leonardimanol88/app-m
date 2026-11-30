@@ -33,6 +33,7 @@ fun PerfilView(
     var mostrarDialogoPresupuesto by remember { mutableStateOf(false) }
     var montoInput by remember { mutableStateOf("") }
     var errorMonto by remember { mutableStateOf<String?>(null) }
+    val mensajeError = estado.error
 
     LaunchedEffect(Unit) {
         viewModel.cargarPerfil()
@@ -46,14 +47,34 @@ fun PerfilView(
     ) {
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onVolverClick) { Text("← Volver") }
+            TextButton(onClick = onVolverClick,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant))
+            { Text("← Volver") }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         if (estado.cargando) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 48.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 CircularProgressIndicator()
+            }
+        } else if (mensajeError != null) {
+            Column(
+                modifier = Modifier.padding(vertical = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = mensajeError,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { viewModel.cargarPerfil() }) { Text("Reintentar") }
             }
         } else {
             //avatar
@@ -61,13 +82,13 @@ fun PerfilView(
                 modifier = Modifier
                     .size(96.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.secondary),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = estado.nombreUsuario.firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.displayMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSecondary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -130,7 +151,7 @@ fun PerfilView(
                             Icon(
                                 Icons.Default.Savings,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -244,6 +265,7 @@ fun PerfilView(
     if (mostrarDialogoPresupuesto) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoPresupuesto = false },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             title = { Text("Presupuesto mensual") },
             text = {
                 Column {
@@ -279,8 +301,13 @@ fun PerfilView(
                         else -> null
                     }
                     if (errorMonto == null && monto != null) {
-                        viewModel.actualizarPresupuesto(monto)
-                        mostrarDialogoPresupuesto = false
+                        viewModel.actualizarPresupuesto(monto) { exito ->
+                            if (exito) {
+                                mostrarDialogoPresupuesto = false
+                            } else {
+                                errorMonto = "No se pudo guardar. Revisa tu conexión."
+                            }
+                        }
                     }
                 }) { Text("Guardar") }
             },
@@ -316,7 +343,7 @@ private fun StatCard(
             Icon(
                 imageVector = icono,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.height(8.dp))

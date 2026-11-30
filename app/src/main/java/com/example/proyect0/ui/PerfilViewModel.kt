@@ -2,6 +2,8 @@ package com.example.proyect0.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.proyect0.data.CargaDto
+import com.example.proyect0.data.mensajeDeConexion
 import com.example.proyect0.repository.CargaRepository
 import com.example.proyect0.repository.UsuarioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +21,8 @@ data class PerfilUiState(
     val usuarioId: Int? = null,
     val gastoDelMes: Double = 0.0,
     val presupuestoMensual: Double = 0.0,
-    val cargando: Boolean = true
+    val cargando: Boolean = true,
+    val error: String? = null
 )
 
 class PerfilViewModel(private val repository: UsuarioRepository, private val cargaRepository: CargaRepository) : ViewModel() {
@@ -31,25 +34,30 @@ class PerfilViewModel(private val repository: UsuarioRepository, private val car
         viewModelScope.launch {
             _uiState.value = PerfilUiState(cargando = true)
 
-            val usuario = repository.obtenerUsuarioActual()
-            val cargasDelMes = cargaRepository.contarCargasDelMes()
-            val gastoTotalMensual = cargaRepository.obtenerCargasDelMes().sumOf { it.costo }
-
-            _uiState.value = if (usuario != null) {
-                PerfilUiState(
-                    nombreUsuario = usuario.nombreUsuario,
-                    fechaRegistro = formatearFecha(usuario.fechaRegistro),
-                    cargasDelMes = cargasDelMes,
-                    usuarioId = usuario.id,
-                    gastoDelMes = gastoTotalMensual,
-                    presupuestoMensual = usuario.presupuestoMensual,
-                    cargando = false
-
-                )
-            } else {
-                PerfilUiState(cargando = false)
+            // si el perfil falla, no se intenta lo demas
+            val usuario = repository.obtenerUsuarioActual().getOrElse {
+                mostrarError(it)
+                return@launch
             }
+            val cargas = cargaRepository.obtenerCargasDelMes().getOrElse {
+                mostrarError(it)
+                return@launch
+            }
+
+            _uiState.value = PerfilUiState(
+                nombreUsuario = usuario.nombreUsuario,
+                fechaRegistro = formatearFecha(usuario.fechaRegistro),
+                cargasDelMes = cargas.size,
+                usuarioId = usuario.id,
+                gastoDelMes = cargas.sumOf { it.costo },
+                presupuestoMensual = usuario.presupuestoMensual,
+                cargando = false
+            )
         }
+    }
+
+    private fun mostrarError(error: Throwable) {
+        _uiState.value = PerfilUiState(cargando = false, error = mensajeDeConexion(error))
     }
 
     fun cerrarSesion() {
@@ -62,11 +70,19 @@ class PerfilViewModel(private val repository: UsuarioRepository, private val car
         return formato.format(Date(millis))
     }
 
-    fun actualizarPresupuesto(nuevoMonto: Double) {
-        val id = _uiState.value.usuarioId ?: return
+    fun actualizarPresupuesto(monto: Double, onResultado: (Boolean) -> Unit) {
+        if (monto < 0) {
+            onResultado(false)
+            return
+        }
         viewModelScope.launch {
-            repository.actualizarPresupuesto(id, nuevoMonto)
-            _uiState.value = _uiState.value.copy(presupuestoMensual = nuevoMonto)
+            repository.actualizarPresupuesto(monto).fold(
+                onSuccess = {
+                    cargarPerfil()
+                    onResultado(true)
+                },
+                onFailure = { onResultado(false) }
+            )
         }
     }
 

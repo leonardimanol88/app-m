@@ -11,13 +11,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-
+import com.example.proyect0.data.ApiClient
 
 import com.example.proyect0.data.AppDatabase
 import com.example.proyect0.data.SesionManager
@@ -35,6 +33,7 @@ import com.example.proyect0.ui.CamaraViewModel
 import com.example.proyect0.data.remote.RetrofitClient
 import com.example.proyect0.ui.PerfilView
 import com.example.proyect0.ui.PerfilViewModel
+import com.example.proyect0.ui.RegisterView
 
 class MainActivity : ComponentActivity() {
 
@@ -45,8 +44,10 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getDatabase(applicationContext)
         val sessionManager = SesionManager(applicationContext)
-        val repositoryCarga = CargaRepository(database.cargaDao(), sessionManager)
-        val repositoryUsuario = UsuarioRepository(database.usuarioDao(), sessionManager)
+        val apiClient = ApiClient(sessionManager)
+
+        val repositoryCarga = CargaRepository(apiClient.api)
+        val repositoryUsuario = UsuarioRepository(apiClient.api, sessionManager)
         val repositoryFuelPrice = FuelPriceRepository(RetrofitClient.api)
         val sesionManager = SesionManager(applicationContext)
 
@@ -96,7 +97,17 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("home") {
                                         popUpTo("login") { inclusive = true }
                                     }
+                                },
+                                onNavigateToRegister = {
+                                    navController.navigate("register")
                                 }
+                            )
+                        }
+
+                        composable("register") {
+                            RegisterView(
+                                viewModel = loginViewModel,
+                                onBackToLogin = {navController.navigate("login")}
                             )
                         }
 
@@ -135,6 +146,7 @@ class MainActivity : ComponentActivity() {
                                 onVolverClick = { navController.popBackStack() },
                                 onCerrarSesion = {
                                     loginViewModel.limpiarMensaje()
+                                    cargaViewModel.limpiarCargas()
                                     navController.navigate("login") {
                                         popUpTo("home") { inclusive = true }
                                     }
@@ -142,10 +154,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-
-                        //LoginView(viewModel = loginViewModel)
-                        //CargaView(viewModel = cargaViewModel)
-                        // PrincipalView()
                     }
                 }
             }

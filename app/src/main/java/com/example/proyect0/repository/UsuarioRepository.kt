@@ -1,31 +1,37 @@
 package com.example.proyect0.repository
 
-import com.example.proyect0.data.Usuario
-import com.example.proyect0.data.UsuarioDao
+import com.example.proyect0.data.ApiService
+import com.example.proyect0.data.CredencialesRequest
+import com.example.proyect0.data.PerfilResponse
+import com.example.proyect0.data.PresupuestoRequest
 import com.example.proyect0.data.SesionManager
 
-class UsuarioRepository(private val usuarioDao: UsuarioDao,  private val sessionManager: SesionManager) {
-    suspend fun login(usuario: String, contrasena: String): Usuario? {
-        val encontrado = usuarioDao.iniciarSesion(usuario, contrasena)
-        if (encontrado != null) {
-            sessionManager.guardarSesion(encontrado.id)
-        }
-        return encontrado
+class UsuarioRepository(
+    private val api: ApiService,
+    private val sesionManager: SesionManager
+) {
+
+    suspend fun login(usuario: String, contrasena: String): Result<PerfilResponse> = runCatching {
+        val respuesta = api.login(CredencialesRequest(usuario, contrasena))
+        sesionManager.guardarSesion(respuesta.token, respuesta.usuario.id)
+        respuesta.usuario
     }
 
-    suspend fun registrar(usuario: Usuario) {
-        usuarioDao.registrarUsuario(usuario)
+    suspend fun registrar(usuario: String, contrasena: String): Result<Unit> = runCatching {
+        api.registro(CredencialesRequest(usuario, contrasena))
+        Unit
     }
 
-    suspend fun obtenerUsuarioActual(): Usuario? {
-        val id = sessionManager.obtenerIdUsuario()
-        return if (id == -1) null else usuarioDao.obtenerPorId(id)
+    suspend fun obtenerUsuarioActual(): Result<PerfilResponse> = runCatching {
+        api.perfil()
     }
 
     fun cerrarSesion() {
-        sessionManager.cerrarSesion()
+        sesionManager.cerrarSesion()
     }
 
-    suspend fun actualizarPresupuesto(id: Int, monto: Double) =
-        usuarioDao.actualizarPresupuesto(id, monto)
+    suspend fun actualizarPresupuesto(monto: Double): Result<Unit> = runCatching {
+        api.actualizarPresupuesto(PresupuestoRequest(monto))
+        Unit
+    }
 }

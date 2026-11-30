@@ -7,16 +7,21 @@ class SesionManager(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("sesion", Context.MODE_PRIVATE)
 
-    fun guardarSesion(idUsuario: Int) {
-        prefs.edit().putInt("id_usuario", idUsuario).apply()
+    fun guardarSesion(token: String, idUsuario: Int) {
+        prefs.edit()
+            .putString("token", token)
+            .putInt("id_usuario", idUsuario)
+            .apply()
     }
+
+    fun obtenerToken(): String? = prefs.getString("token", null)
 
     fun obtenerIdUsuario(): Int = prefs.getInt("id_usuario", -1)
 
-    fun haySesion(): Boolean = obtenerIdUsuario() != -1
+    fun haySesion(): Boolean = obtenerToken() != null
 
     fun cerrarSesion() {
-        prefs.edit().remove("id_usuario").apply()
+        prefs.edit().remove("token").remove("id_usuario").apply()
     }
 }
 

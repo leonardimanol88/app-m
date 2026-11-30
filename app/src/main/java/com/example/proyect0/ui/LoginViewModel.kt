@@ -1,5 +1,7 @@
 package com.example.proyect0.ui
 
+import retrofit2.HttpException
+import androidx.annotation.RequiresExtension
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.proyect0.repository.UsuarioRepository
@@ -7,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
 
@@ -21,20 +24,15 @@ class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
             return
         }
 
-
         viewModelScope.launch {
             _mensajeLogin.value = "Verificando..."
 
-            val usuarioEncontrado = repository.login(usuario, contrasena)
-
-            if (usuarioEncontrado != null) {
-                _mensajeLogin.value = "¡Bienvenido, ${usuarioEncontrado.nombreUsuario}!"
-            } else {
-                _mensajeLogin.value = "Usuario o contraseña incorrectos"
-            }
+            repository.login(usuario, contrasena).fold(
+                onSuccess = { _mensajeLogin.value = "¡Bienvenido, ${it.nombreUsuario}!" },
+                onFailure = { _mensajeLogin.value = mensajeDeError(it) }
+            )
         }
     }
-
 
     fun registrarUsuario(usuario: String, contrasena: String) {
         if (usuario.isBlank() || contrasena.isBlank()) {
@@ -45,15 +43,19 @@ class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
         viewModelScope.launch {
             _mensajeLogin.value = "Registrando..."
 
-            val nuevoUsuario = com.example.proyect0.data.Usuario(
-                nombreUsuario = usuario,
-                contrasena = contrasena
+            repository.registrar(usuario, contrasena).fold(
+                onSuccess = { _mensajeLogin.value = "Registro exitoso, ya puedes iniciar sesión." },
+                onFailure = { _mensajeLogin.value = mensajeDeError(it) }
             )
-
-            repository.registrar(nuevoUsuario)
-
-            _mensajeLogin.value = "Registro exitoso ,Ya puedes iniciar sesión."
         }
+    }
+
+    private fun mensajeDeError(error: Throwable): String = when {
+        error is HttpException && error.code() == 401 -> "Usuario o contraseña incorrectos"
+        error is HttpException && error.code() == 409 -> "Ese usuario ya existe"
+        error is HttpException && error.code() == 400 -> "Revisa los datos (la contraseña necesita mínimo 4 caracteres)"
+        error is IOException -> "No se pudo conectar con el servidor"
+        else -> "Ocurrió un error inesperado"
     }
 
     fun limpiarMensaje() {

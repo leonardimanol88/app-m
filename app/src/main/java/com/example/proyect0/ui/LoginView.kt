@@ -13,13 +13,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.proyect0.R
 
 
 @Composable
 fun LoginView(viewModel: LoginViewModel,
-              onLoginSuccess: () -> Unit) {
+              onLoginSuccess: () -> Unit,
+              onNavigateToRegister: () -> Unit) {
 
     var usuario by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
@@ -39,7 +44,7 @@ fun LoginView(viewModel: LoginViewModel,
     ) {
 
         Image(
-            painter = painterResource(id = R.drawable.oil_station_7787257),
+            painter = painterResource(id = R.drawable.oil_icon),
             contentDescription = "Logo de Fuelly",
             modifier = Modifier
                 .size(120.dp)
@@ -48,56 +53,113 @@ fun LoginView(viewModel: LoginViewModel,
 
         Text(
 
-            text = "Bienvenido a Fuellyyyyy",
-            style = MaterialTheme.typography.headlineMedium
+            text = "Bienvenido a Fuelly",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.secondary
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-
-        OutlinedTextField(
-            value = usuario,
-            onValueChange = { usuario = it },
-            label = { Text("Usuario") }
+        Text(
+            text = "Controla tu combustible y tus gastos " +
+                    "en un solo lugar.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-
-        OutlinedTextField(
-            value = contrasena,
-            onValueChange = { contrasena = it },
-            label = { Text("Contraseña") },
-            visualTransformation = PasswordVisualTransformation() // Oculta el texto
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // botones
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        // Recuadro que contiene el formulario
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(24.dp),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 6.dp
+            ),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
-            Button(onClick = {
-                viewModel.verificarCredenciales(usuario, contrasena)
-            }) {
-                Text("Iniciar Sesión")
-            }
-            OutlinedButton(onClick = {
-                viewModel.registrarUsuario(usuario, contrasena)
-            }) {
-                Text("Registrarse")
+
+            // Contenido dentro del recuadro
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                OutlinedTextField(
+                    value = usuario,
+                    onValueChange = { usuario = it },
+                    label = { Text("Usuario") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = contrasena,
+                    onValueChange = { contrasena = it },
+                    label = { Text("Contraseña") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Botones
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+
+                    //
+                    Button(
+                        onClick = {
+                            viewModel.verificarCredenciales(
+                                usuario,
+                                contrasena
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Iniciar sesión")
+                    }
+
+                    //
+                    TextButton(
+                        onClick = onNavigateToRegister,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "¿No tienes cuenta? Crear cuenta",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
 
+        // Mensaje de respuesta debajo del recuadro
         if (mensaje.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
+
             Text(
                 text = mensaje,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge
             )
         }
+
     }
 }
 

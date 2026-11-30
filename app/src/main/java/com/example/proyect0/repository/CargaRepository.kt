@@ -1,26 +1,29 @@
 package com.example.proyect0.repository
 
-import com.example.proyect0.data.Carga
-import com.example.proyect0.data.CargaDao
-import com.example.proyect0.data.Usuario
+import com.example.proyect0.data.ApiService
+import com.example.proyect0.data.CargaDto
+import com.example.proyect0.data.CargaRequest
 import kotlinx.coroutines.flow.Flow
-import com.example.proyect0.data.SesionManager
-import com.example.proyect0.data.UsuarioDao
+
 import java.util.Calendar
 
 
-class CargaRepository(private val cargaDao: CargaDao, private val sessionManager: SesionManager) {
+class CargaRepository(private val api: ApiService) {
 
 
-    fun obtenerIdUsuario(): Int = sessionManager.obtenerIdUsuario()
+//    fun obtenerIdUsuario(): Int = sessionManager.obtenerIdUsuario()
 
-    fun obtenerCargasDelUsuario(): Flow<List<Carga>> =
-        cargaDao.obtenerCargasPorUsuario(sessionManager.obtenerIdUsuario())
-
-    suspend fun insertar(carga: Carga) {
-        cargaDao.insertarCarga(carga.copy(usuarioId = sessionManager.obtenerIdUsuario()))
+    suspend fun obtenerCargas(): Result<List<CargaDto>> = runCatching {
+        api.cargas()
     }
-    suspend fun borrar(carga: Carga) = cargaDao.borrar(carga)
+
+    suspend fun agregar(kilometraje: Int, litros: Double, costo: Double): Result<CargaDto> = runCatching {
+        api.crearCarga(CargaRequest(kilometraje, litros, costo))
+    }
+
+    suspend fun borrar(id: Int): Result<Unit> = runCatching {
+        api.borrarCarga(id)
+    }
 
     private fun rangoDelMes(): Pair<Long, Long> {
         val cal = Calendar.getInstance().apply {
@@ -35,19 +38,18 @@ class CargaRepository(private val cargaDao: CargaDao, private val sessionManager
         return Pair(inicio, cal.timeInMillis)
     }
 
-    suspend fun contarCargasDelMes(): Int {
+    suspend fun contarCargasDelMes(): Int =
+        obtenerCargasDelMes().getOrNull()?.size ?: 0
+
+    suspend fun obtenerCargasDelMes(): Result<List<CargaDto>> = runCatching {
         val (desde, hasta) = rangoDelMes()
-        return cargaDao.contarCargasEntre(
-            sessionManager.obtenerIdUsuario(),
-            desde,
-            hasta
-        )
+        api.cargas(desde, hasta)
     }
 
-    suspend fun obtenerCargasDelMes(): List<Carga> {
-        val (desde, hasta) = rangoDelMes()
-        return cargaDao.obtenerCargasEntre(sessionManager.obtenerIdUsuario(), desde, hasta)
-    }
+//    suspend fun obtenerCargasDelMes(): List<Carga> {
+//        val (desde, hasta) = rangoDelMes()
+//        return cargaDao.obtenerCargasEntre(sessionManager.obtenerIdUsuario(), desde, hasta)
+//    }
 
 
 }
